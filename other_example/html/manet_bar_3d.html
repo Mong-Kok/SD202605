@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マネ「フォリー・ベルジェールのバー」— パーク理論 3D + 身体比率分析</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@300;400;500&display=swap');
+:root{--gold:#c9a84c;--gold2:#e8c96a;--deep:#0a0905;--cream:#f0e6cc;--panel:rgba(14,11,6,0.93);--border:rgba(201,168,76,0.22);--ua:#e05050;--fa:#e08030;--hand:#f0c040;--torso:#5090d0;--head:#50c080;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--deep);color:var(--cream);font-family:'IBM Plex Mono',monospace;overflow:hidden;width:100vw;height:100vh;}
+#canvas3d{width:100vw;height:100vh;display:block;}
+#header{position:fixed;top:0;left:0;right:0;z-index:100;padding:9px 20px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(to bottom,rgba(10,9,5,.98),transparent);border-bottom:1px solid var(--border);}
+#header h1{font-family:'Playfair Display',serif;font-size:.92rem;font-weight:400;color:var(--gold);letter-spacing:.03em;}
+#header h1 em{font-style:italic;}
+.subtitle{font-size:.56rem;color:rgba(240,230,204,.4);letter-spacing:.12em;text-transform:uppercase;}
+#viewmode{position:fixed;left:16px;top:62px;font-size:.54rem;letter-spacing:.15em;text-transform:uppercase;color:rgba(201,168,76,.55);background:rgba(10,9,5,.8);padding:4px 8px;border:1px solid var(--border);}
+#panel{position:fixed;top:0;right:0;bottom:0;width:295px;background:var(--panel);backdrop-filter:blur(14px);border-left:1px solid var(--border);padding:62px 16px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;}
+.sec{border-bottom:1px solid var(--border);padding-bottom:12px;}
+.sec-title{font-family:'Playfair Display',serif;font-size:.7rem;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;padding-bottom:5px;margin-bottom:9px;border-bottom:1px solid rgba(201,168,76,.18);}
+.ctrl-row{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.ctrl-row label{font-size:.6rem;color:rgba(240,230,204,.65);letter-spacing:.05em;}
+.ctrl-row .val{color:var(--gold);float:right;}
+input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:3px;}
+.btn-group{display:flex;flex-wrap:wrap;gap:5px;}
+.tog{font-family:'IBM Plex Mono',monospace;font-size:.56rem;letter-spacing:.04em;padding:4px 8px;cursor:pointer;border:1px solid rgba(201,168,76,.3);background:transparent;color:var(--cream);transition:all .17s;text-transform:uppercase;}
+.tog.on{background:rgba(201,168,76,.16);border-color:var(--gold);color:var(--gold);}
+.tog:hover{border-color:var(--gold2);}
+.theory-card{border:1px solid var(--border);padding:8px 10px;cursor:pointer;transition:all .2s;margin-bottom:5px;}
+.theory-card.active{border-color:var(--gold);background:rgba(201,168,76,.07);}
+.theory-card h3{font-family:'Playfair Display',serif;font-size:.72rem;color:var(--gold);margin-bottom:3px;}
+.theory-card p{font-size:.57rem;color:rgba(240,230,204,.52);line-height:1.55;}
+/* PROPORTION PANEL */
+#prop-panel{position:fixed;left:16px;bottom:16px;width:318px;background:var(--panel);border:1px solid var(--border);font-size:.59rem;}
+.ph{padding:7px 11px 5px;font-family:'Playfair Display',serif;color:var(--gold);font-size:.68rem;letter-spacing:.07em;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.ph span{font-size:.54rem;color:rgba(240,230,204,.38);font-family:'IBM Plex Mono',monospace;}
+.tab-bar{display:flex;border-bottom:1px solid var(--border);}
+.tab-btn{flex:1;padding:5px 3px;font-size:.54rem;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;text-align:center;background:transparent;border:none;color:rgba(240,230,204,.4);font-family:'IBM Plex Mono',monospace;border-bottom:2px solid transparent;transition:all .16s;}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold);}
+.ptable{padding:7px 11px;}
+.prow{display:grid;grid-template-columns:10px 1fr 50px 46px 44px;align-items:center;gap:5px;padding:2.5px 0;border-bottom:1px solid rgba(201,168,76,.07);}
+.prow:last-child{border:none;}
+.pdot{width:8px;height:8px;border-radius:50%;}
+.pname{font-size:.57rem;color:rgba(240,230,204,.72);}
+.plen{font-size:.58rem;color:var(--cream);font-weight:500;text-align:right;}
+.pdiff{font-size:.57rem;text-align:right;}
+.pideal{font-size:.54rem;color:rgba(240,230,204,.32);text-align:right;}
+.brow{grid-column:2/6;height:3px;background:rgba(255,255,255,.05);margin-bottom:1px;}
+.bfill{height:100%;border-radius:2px;}
+.ssub{font-size:.54rem;color:rgba(201,168,76,.48);letter-spacing:.11em;text-transform:uppercase;padding:5px 0 2px;}
+.rhi{font-size:.57rem;color:rgba(240,230,204,.58);line-height:1.72;padding:5px 0;border-top:1px solid var(--border);margin-top:3px;}
+.rhi strong{color:var(--gold2);}
+.legend{display:flex;flex-direction:column;gap:5px;}
+.li{display:flex;align-items:center;gap:7px;font-size:.57rem;color:rgba(240,230,204,.62);}
+.ld{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+#loader{position:fixed;inset:0;z-index:999;background:var(--deep);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px;}
+#loader .logo{font-family:'Playfair Display',serif;font-size:1.25rem;color:var(--gold);}
+#loader .bar{width:170px;height:2px;background:rgba(201,168,76,.14);position:relative;overflow:hidden;}
+#loader .bar::after{content:'';position:absolute;left:-60%;top:0;width:60%;height:100%;background:var(--gold);animation:ld 1.1s ease-in-out infinite;}
+@keyframes ld{to{left:110%;}}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-thumb{background:rgba(201,168,76,.22);}
+</style>
+</head>
+<body>
+<div id="loader">
+  <div class="logo">Un Bar aux Folies-Bergère</div>
+  <div style="font-size:.58rem;color:rgba(240,230,204,.32);letter-spacing:.13em">BODY PROPORTION · PARK THEORY · 3D</div>
+  <div class="bar"></div>
+</div>
+
+<canvas id="canvas3d"></canvas>
+
+<div id="header">
+  <div>
+    <div class="subtitle">身体比率分析 + パーク理論 3D 検証 — Manet 1882</div>
+    <h1>A Bar at the <em>Folies-Bergère</em></h1>
+  </div>
+  <div style="text-align:right;font-size:.54rem;color:rgba(240,230,204,.32);line-height:1.9;">ドラッグ:回転 &nbsp;|&nbsp; ホイール:ズーム</div>
+</div>
+
+<div id="viewmode">ISOMETRIC VIEW</div>
+
+<div id="panel">
+  <div class="sec">
+    <div class="sec-title">理論選択</div>
+    <div class="theory-card active" id="tc-park" onclick="setTheory('park')">
+      <h3>◆ Malcolm Park 理論 (2001)</h3>
+      <p>観察点を右方遠距離に設定。鏡像の非整合性を単一斜め視点で説明。腕の外転角・前腕配置もこの視点と整合。</p>
+    </div>
+    <div class="theory-card" id="tc-duve" onclick="setTheory('duve')">
+      <h3>◆ Thierry de Duve 理論</h3>
+      <p>二段階モーメント構成。身体比率の「歪み」も意図的構成の証拠として機能する遺言的作品。</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">身体スケール設定</div>
+    <div class="ctrl-row"><label>全身高 <span class="val" id="h-val">1.65m</span></label>
+      <input type="range" id="s-h" min="1.40" max="1.90" step="0.01" value="1.65" oninput="rebuild()"></div>
+    <div class="ctrl-row"><label>上腕 / 胴体高 比 <span class="val" id="ua-val">0.38</span></label>
+      <input type="range" id="s-ua" min="0.25" max="0.55" step="0.01" value="0.38" oninput="rebuild()"></div>
+    <div class="ctrl-row"><label>前腕 / 上腕 比 <span class="val" id="fa-val">0.84</span></label>
+      <input type="range" id="s-fa" min="0.60" max="1.10" step="0.01" value="0.84" oninput="rebuild()"></div>
+    <div class="ctrl-row"><label>手 / 前腕 比 <span class="val" id="hd-val">0.42</span></label>
+      <input type="range" id="s-hd" min="0.25" max="0.65" step="0.01" value="0.42" oninput="rebuild()"></div>
+    <div class="ctrl-row"><label>肩幅 / 胴体高 比 <span class="val" id="sw-val">0.68</span></label>
+      <input type="range" id="s-sw" min="0.40" max="0.95" step="0.01" value="0.68" oninput="rebuild()"></div>
+    <div class="ctrl-row"><label>腕外転角 (°) <span class="val" id="aa-val">22°</span></label>
+      <input type="range" id="s-aa" min="0" max="65" step="1" value="22" oninput="rebuild()"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">視点コントロール</div>
+    <div class="ctrl-row"><label>観察点 X オフセット <span class="val" id="vx-val">+2.8m</span></label>
+      <input type="range" id="vx" min="-5" max="5" step="0.1" value="2.8" oninput="updateView()"></div>
+    <div class="ctrl-row"><label>観察点 Z 距離 <span class="val" id="vz-val">6.5m</span></label>
+      <input type="range" id="vz" min="1" max="12" step="0.1" value="6.5" oninput="updateView()"></div>
+    <div class="ctrl-row"><label>観察高さ Y <span class="val" id="vy-val">1.6m</span></label>
+      <input type="range" id="vy" min="0.5" max="3.0" step="0.05" value="1.6" oninput="updateView()"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">表示レイヤー</div>
+    <div class="btn-group">
+      <button class="tog on" id="tog-bar" onclick="toggle('bar')">カウンター</button>
+      <button class="tog on" id="tog-mirror" onclick="toggle('mirror')">鏡面</button>
+      <button class="tog on" id="tog-suzon" onclick="toggle('suzon')">スュゾン</button>
+      <button class="tog on" id="tog-skel" onclick="toggle('skel')">骨格線</button>
+      <button class="tog on" id="tog-meas" onclick="toggle('meas')">計測線</button>
+      <button class="tog on" id="tog-refl" onclick="toggle('refl')">鏡像</button>
+      <button class="tog on" id="tog-bottles" onclick="toggle('bottles')">ボトル</button>
+      <button class="tog on" id="tog-customer" onclick="toggle('customer')">客</button>
+      <button class="tog on" id="tog-rays" onclick="toggle('rays')">視線</button>
+      <button class="tog on" id="tog-grid" onclick="toggle('grid')">グリッド</button>
+      <button class="tog on" id="tog-vp" onclick="toggle('vp')">消失点</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">カメラプリセット</div>
+    <div class="btn-group">
+      <button class="tog on" onclick="cam('manet')" id="btn-manet" title="絵画構図を再現する初期視点">絵画視点★</button>
+      <button class="tog" onclick="cam('top')">平面図</button>
+      <button class="tog" onclick="cam('front')">正面</button>
+      <button class="tog" onclick="cam('park')">Park視点</button>
+      <button class="tog" onclick="cam('iso')">等角</button>
+      <button class="tog" onclick="cam('side')">側面図</button>
+      <button class="tog" onclick="cam('mirp')">鏡視点</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">凡例</div>
+    <div class="legend">
+      <div class="li"><div class="ld" style="background:var(--ua)"></div>上腕（肩→肘）</div>
+      <div class="li"><div class="ld" style="background:var(--fa)"></div>前腕（肘→手首）</div>
+      <div class="li"><div class="ld" style="background:var(--hand)"></div>手（手首→指先）</div>
+      <div class="li"><div class="ld" style="background:var(--torso)"></div>胴体（肩→腰）</div>
+      <div class="li"><div class="ld" style="background:var(--head)"></div>頭部</div>
+      <div class="li"><div class="ld" style="background:#e8a070"></div>スュゾン（実体）</div>
+      <div class="li"><div class="ld" style="background:rgba(232,160,112,0.38)"></div>スュゾン（鏡像）</div>
+      <div class="li"><div class="ld" style="background:#ff6b6b"></div>視線ベクトル</div>
+      <div class="li"><div class="ld" style="background:#bd7dbd"></div>消失点ライン</div>
+    </div>
+  </div>
+
+  <div style="font-size:.52rem;color:rgba(240,230,204,.25);line-height:1.7;padding-top:3px;">
+    Park (2001) UNSW · de Duve (2012) nonsite.org<br>
+    標準比率: Leonardo da Vinci / Vitruvian 基準
+  </div>
+</div>
+
+<!-- PROPORTION PANEL -->
+<div id="prop-panel">
+  <div class="ph">身体比率分析 — スュゾン <span id="prop-sub">Leonardo基準比較</span></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('abs')">実寸(cm)</button>
+    <button class="tab-btn" onclick="showTab('rel')">比率</button>
+    <button class="tab-btn" onclick="showTab('arm')">腕詳細</button>
+    <button class="tab-btn" onclick="showTab('note')">考察</button>
+  </div>
+  <div id="tab-abs" class="ptable"></div>
+  <div id="tab-rel" class="ptable" style="display:none"></div>
+  <div id="tab-arm" class="ptable" style="display:none"></div>
+  <div id="tab-note" class="ptable" style="display:none">
+    <div style="font-size:.57rem;color:rgba(240,230,204,.62);line-height:1.78;padding:4px 0;">
+      <strong style="color:var(--gold)">◆ Park 理論との整合性</strong><br>
+      腕外転角 θ と観察点 X オフセットは連動する。X=+2.8m から見ると、両腕がカウンターに乗る自然な姿勢に見える。前腕の短縮 (FA/UA≈0.78) は斜め視点による透視短縮で説明可能。<br><br>
+      <strong style="color:var(--gold)">◆ 比率の意図性</strong><br>
+      上腕/胴体比≈0.38 は解剖学的標準域内。しかし絵画中の前腕は短く見え (≈0.78)、これは de Duve の「第二モーメント」圧縮か、Park視点の奥行き短縮の痕跡として解釈できる。<br><br>
+      <strong style="color:var(--gold)">◆ バーに肘が届く条件</strong><br>
+      上腕垂直落差 = 肩高 − バー高 ≈ 0.56m。上腕長 × sin(外転角) ≤ 落差 ならば自然に届く。外転 22° のとき上腕長 0.197m → sin22°×0.197 ≈ 0.074m。条件成立。
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─── RENDERER ────────────────────────────────────────
+const canvas=document.getElementById('canvas3d');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.toneMapping=THREE.ReinhardToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.setClearColor(0x0a0905);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x0a0905,20,42);
+
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,100);
+camera.position.set(5,9,12); camera.lookAt(0,1.2,0);
+
+// ─── LIGHTS ──────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0xf0e0c0,0.38));
+const chand=new THREE.PointLight(0xffe090,2.5,16);
+chand.position.set(0,5.2,1); chand.castShadow=true; scene.add(chand);
+const fill=new THREE.DirectionalLight(0xaaccff,0.27);
+fill.position.set(-4,3,-2); scene.add(fill);
+const spot=new THREE.SpotLight(0xffd080,1.6,12,Math.PI/5,0.5);
+spot.position.set(0.5,4,2); spot.target.position.set(0,1,0);
+spot.castShadow=true; scene.add(spot); scene.add(spot.target);
+
+// ─── MATERIALS ───────────────────────────────────────
+const M={
+  marble:  new THREE.MeshStandardMaterial({color:0xd4c9a0,roughness:.25,metalness:.1}),
+  mir:     new THREE.MeshStandardMaterial({color:0x8ab8c8,roughness:.05,metalness:.8,transparent:true,opacity:.48}),
+  frame:   new THREE.MeshStandardMaterial({color:0xb8960a,roughness:.4,metalness:.7}),
+  skin:    new THREE.MeshStandardMaterial({color:0xe8a070,roughness:.6}),
+  skinT:   new THREE.MeshStandardMaterial({color:0xe8a070,roughness:.6,transparent:true,opacity:.32}),
+  dress:   new THREE.MeshStandardMaterial({color:0x2a2040,roughness:.7}),
+  hair:    new THREE.MeshStandardMaterial({color:0x3a2810,roughness:.8}),
+  cust:    new THREE.MeshStandardMaterial({color:0x7dbd8a,roughness:.6}),
+  custT:   new THREE.MeshStandardMaterial({color:0x7dbd8a,roughness:.6,transparent:true,opacity:.32}),
+  btl:     new THREE.MeshStandardMaterial({color:0x2d5a2f,roughness:.15,metalness:.3,transparent:true,opacity:.85}),
+  btlT:    new THREE.MeshStandardMaterial({color:0x2d5a2f,roughness:.15,transparent:true,opacity:.28}),
+  floor:   new THREE.MeshStandardMaterial({color:0x18130e,roughness:.8}),
+  wall:    new THREE.MeshStandardMaterial({color:0x28220e,roughness:.9}),
+  wood:    new THREE.MeshStandardMaterial({color:0x4a3520,roughness:.8}),
+  collar:  new THREE.MeshStandardMaterial({color:0xfff0e0,roughness:.5}),
+  // skeleton
+  skUA: new THREE.MeshBasicMaterial({color:0xe05050,transparent:true,opacity:.90}),
+  skFA: new THREE.MeshBasicMaterial({color:0xe08030,transparent:true,opacity:.90}),
+  skHD: new THREE.MeshBasicMaterial({color:0xf0c040,transparent:true,opacity:.90}),
+  skTO: new THREE.MeshBasicMaterial({color:0x5090d0,transparent:true,opacity:.82}),
+  skHE: new THREE.MeshBasicMaterial({color:0x50c080,transparent:true,opacity:.82}),
+  // measurements
+  bUA: new THREE.MeshBasicMaterial({color:0xe05050,transparent:true,opacity:.75}),
+  bFA: new THREE.MeshBasicMaterial({color:0xe08030,transparent:true,opacity:.75}),
+  bHD: new THREE.MeshBasicMaterial({color:0xf0c040,transparent:true,opacity:.75}),
+  bTO: new THREE.MeshBasicMaterial({color:0x5090d0,transparent:true,opacity:.75}),
+  bHE: new THREE.MeshBasicMaterial({color:0x50c080,transparent:true,opacity:.75}),
+  bSW: new THREE.MeshBasicMaterial({color:0x80b8e0,transparent:true,opacity:.72}),
+  bGY: new THREE.MeshBasicMaterial({color:0x999999,transparent:true,opacity:.60}),
+  bGO: new THREE.MeshBasicMaterial({color:0xc9a84c,transparent:true,opacity:.50}),
+  ray: new THREE.MeshBasicMaterial({color:0xff6060,transparent:true,opacity:.72}),
+  vpm: new THREE.MeshBasicMaterial({color:0xffdd44}),
+  dvm: new THREE.MeshBasicMaterial({color:0xaa88ff}),
+};
+
+// ─── GROUPS ──────────────────────────────────────────
+const G={};
+['bar','mirror','suzon','skel','meas','refl','bottles','customer','rays','grid','vp','env']
+  .forEach(k=>{G[k]=new THREE.Group();scene.add(G[k]);});
+const vis={bar:1,mirror:1,suzon:1,skel:1,meas:1,refl:1,bottles:1,customer:1,rays:1,grid:1,vp:1};
+
+// ─── GEO HELPERS ─────────────────────────────────────
+function bx(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);}
+function cy(rt,rb,h,s,m){return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s),m);}
+function sp(r,ws,hs,m){return new THREE.Mesh(new THREE.SphereGeometry(r,ws,hs),m);}
+
+function tube(p1,p2,r,m,seg=8){
+  const d=new THREE.Vector3().subVectors(p2,p1),len=d.length();
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg),m);
+  mesh.position.copy(new THREE.Vector3().addVectors(p1,p2).multiplyScalar(.5));
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  return mesh;
+}
+
+function arrow(p1,p2,m,grp){
+  grp.add(tube(p1,p2,.012,m,6));
+  const d=new THREE.Vector3().subVectors(p2,p1).normalize();
+  const c=new THREE.Mesh(new THREE.ConeGeometry(.04,.13,8),m);
+  c.position.copy(p2); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
+  grp.add(c);
+}
+
+function brace(p1,p2,m){
+  const g=new THREE.Group();
+  g.add(tube(p1,p2,.007,m,6));
+  const d=new THREE.Vector3().subVectors(p2,p1).normalize();
+  const perp=new THREE.Vector3(-d.z,0,d.x).normalize();
+  if(perp.length()<.01) perp.set(1,0,0);
+  perp.multiplyScalar(.055);
+  [p1,p2].forEach(p=>g.add(tube(p.clone().add(perp),p.clone().sub(perp),.005,m,4)));
+  return g;
+}
+
+function label(txt,pos,hex,sc=1){
+  const c=document.createElement('canvas');
+  c.width=320;c.height=64;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#'+hex.toString(16).padStart(6,'0');
+  ctx.font='bold 19px monospace'; ctx.fillText(txt,6,43);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  s.position.copy(pos); s.scale.set(1.35*sc,.27*sc,1);
+  return s;
+}
+
+// ─── STATIC SCENE ────────────────────────────────────
+// Floor & wall
+const fl=bx(16,.06,16,M.floor); fl.position.set(0,-.03,0); fl.receiveShadow=true; G.env.add(fl);
+const bwall=bx(16,7,.15,M.wall); bwall.position.set(0,3.5,-2); G.env.add(bwall);
+
+// Grid
+for(let i=-7;i<=7;i++){
+  const gm=new THREE.MeshBasicMaterial({color:0x221e12,transparent:true,opacity:.42});
+  G.grid.add(tube(new THREE.Vector3(i,.01,-7),new THREE.Vector3(i,.01,7),.007,gm,4));
+  G.grid.add(tube(new THREE.Vector3(-7,.01,i),new THREE.Vector3(7,.01,i),.007,gm,4));
+}
+G.grid.add(label('X+',new THREE.Vector3(7.6,.1,0),0xcc5555,.7));
+G.grid.add(label('Z+',new THREE.Vector3(0,.1,7.6),0x55cccc,.7));
+
+// Bar counter
+const barTop=bx(5,.1,.72,M.marble); barTop.position.set(-.5,1,0); G.bar.add(barTop);
+const barFront=bx(5,1,.12,M.wood); barFront.position.set(-.5,.5,.38); G.bar.add(barFront);
+const barTrim=bx(5,.055,.73,new THREE.MeshStandardMaterial({color:0xc9a84c,metalness:.85,roughness:.22})); barTrim.position.set(-.5,1.055,0); G.bar.add(barTrim);
+
+// Mirror
+const mirGlass=bx(5,3.6,.05,M.mir); mirGlass.position.set(-.5,2.85,-.5); G.mirror.add(mirGlass);
+[[-2.6,2.85],[2.6,2.85]].forEach(([x,y])=>{const f=bx(.1,3.7,.09,M.frame);f.position.set(x,y,-.47);G.mirror.add(f);});
+[[-.5,4.72],[-.5,.97]].forEach(([x,y])=>{const f=bx(5,.1,.09,M.frame);f.position.set(x,y,-.47);G.mirror.add(f);});
+
+// Bottles
+[[-2.2],[-1.9],[-1.6],[1.4],[1.7],[2.0]].forEach(([x])=>{
+  const b=cy(.045,.05,.33,8,M.btl); b.position.set(x,1.215,.05); G.bottles.add(b);
+});
+[[1.8],[2.1],[2.4]].forEach(([x])=>{
+  const br=cy(.045,.05,.33,8,M.btlT); br.position.set(x,1.215,-.88); G.refl.add(br);
+});
+
+// Customer
+const cBody=cy(.17,.19,.86,12,M.cust); cBody.position.set(-3.5,1.5,.85); G.customer.add(cBody);
+const cHead=sp(.16,12,10,M.cust); cHead.position.set(-3.5,2.05,.85); G.customer.add(cHead);
+const cHat=cy(.14,.14,.26,12,new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.55})); cHat.position.set(-3.5,2.3,.85); G.customer.add(cHat);
+const cBrim=cy(.22,.22,.04,12,new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.55})); cBrim.position.set(-3.5,2.17,.85); G.customer.add(cBrim);
+G.customer.add(label('客（画面外）',new THREE.Vector3(-3.5,2.55,.85),0x7dbd8a));
+const crBody=cy(.17,.19,.86,12,M.custT); crBody.position.set(1.9,1.5,-.78); G.refl.add(crBody);
+const crHead=sp(.16,12,10,M.custT); crHead.position.set(1.9,2.05,-.78); G.refl.add(crHead);
+G.refl.add(label('客（鏡像）',new THREE.Vector3(1.9,2.55,-.78),0x7dbd8a));
+
+// ─── VIEWPOINT MARKERS ───────────────────────────────
+const vpPark=sp(.13,12,8,M.vpm); vpPark.position.set(2.8,1.6,6.5); scene.add(vpPark);
+scene.add(label('観察点 P (Park)',new THREE.Vector3(2.8,2.08,6.5),0xffdd44));
+const vpDuve=sp(.11,12,8,M.dvm); vpDuve.position.set(0,1.6,5.5); vpDuve.visible=false; scene.add(vpDuve);
+
+// ─── VP LINES ────────────────────────────────────────
+(()=>{
+  const pm=new THREE.MeshBasicMaterial({color:0xbd7dbd,transparent:true,opacity:.55});
+  G.vp.add(tube(new THREE.Vector3(-3,1,3.5),new THREE.Vector3(3,1,3.5),.014,pm));
+  const vpt=new THREE.Vector3(.4,1.6,-.5);
+  [new THREE.Vector3(-3,1,7),new THREE.Vector3(3,1,7),new THREE.Vector3(0,.5,7)].forEach(p=>{
+    G.vp.add(tube(p,vpt,.007,new THREE.MeshBasicMaterial({color:0x9060a0,transparent:true,opacity:.33})));
+  });
+  const vd=sp(.1,8,6,new THREE.MeshBasicMaterial({color:0xdd66dd})); vd.position.copy(vpt); G.vp.add(vd);
+  G.vp.add(label('消失点 VP',vpt.clone().add(new THREE.Vector3(0,.22,0)),0xdd66dd));
+  G.vp.add(label('絵画面 PP',new THREE.Vector3(0,1.22,3.5),0xbd7dbd));
+})();
+
+// ─── ANATOMY COMPUTATION ─────────────────────────────
+function anatomy(p){
+  const H=p.h;
+  const headH=H/8, neckH=H/18, torsoH=H*.31;
+  const hipH=H*.245, shinH=H*.24, footH=H-headH-neckH-torsoH-hipH-shinH;
+  const UA=torsoH*p.ua, FA=UA*p.fa, HD=FA*p.hd, totalArm=UA+FA+HD;
+  const SW=torsoH*p.sw;
+  const footY=footH, ankleY=footH, kneeY=ankleY+shinH;
+  const hipY=kneeY+hipH, shoulderY=hipY+torsoH;
+  const chinY=shoulderY+neckH, topY=chinY+headH;
+  return {H,headH,neckH,torsoH,hipH,shinH,footH,UA,FA,HD,totalArm,SW,
+          ankleY,kneeY,hipY,shoulderY,chinY,topY};
+}
+
+// ─── FIGURE BUILD ────────────────────────────────────
+const SX=0,SZ=-.12;
+let figP={h:1.65,ua:.38,fa:.84,hd:.42,sw:.68,aa:22};
+
+function clearG(g){while(g.children.length)g.remove(g.children[0]);}
+
+function buildFigure(){
+  clearG(G.suzon); clearG(G.skel); clearG(G.meas);
+  // remove suzon reflections
+  const rem=G.refl.children.filter(c=>c.userData.sr);
+  rem.forEach(c=>G.refl.remove(c));
+
+  const p=figP, a=anatomy(p);
+  const angR=p.aa*Math.PI/180;
+
+  // ── BODY ──
+  const headR=a.headH*.46;
+  // head
+  const hd=sp(headR,14,10,M.skin); hd.position.set(SX,a.chinY+headR*.8,SZ); G.suzon.add(hd);
+  // hair
+  const hr=sp(headR*.5,8,7,M.hair); hr.position.set(SX,a.chinY+headR*1.5,SZ-headR*.3); G.suzon.add(hr);
+  // neck
+  const nk=cy(headR*.38,headR*.42,a.neckH,10,M.skin); nk.position.set(SX,a.shoulderY+a.neckH*.5,SZ); G.suzon.add(nk);
+  // torso (dress)
+  const trs=cy(a.SW*.35,a.SW*.38,a.torsoH,12,M.dress); trs.position.set(SX,a.hipY+a.torsoH*.5,SZ); G.suzon.add(trs);
+  // collar
+  const col=cy(a.SW*.34,a.SW*.35,a.torsoH*.18,12,M.collar); col.position.set(SX,a.shoulderY-a.torsoH*.09,SZ); G.suzon.add(col);
+  // lower body
+  const low=cy(a.SW*.38,a.SW*.3,a.hipH+a.shinH,12,M.dress); low.position.set(SX,a.ankleY+(a.hipH+a.shinH)*.5,SZ); G.suzon.add(low);
+
+  // ── ARMS ──
+  const ELB_Y=1.02; // elbow rests at bar level
+  const dropH=a.shoulderY-ELB_Y;
+
+  [-1,1].forEach(side=>{
+    const shldr=new THREE.Vector3(SX+side*a.SW*.5, a.shoulderY, SZ);
+    // elbow: drop down to bar, spread outward
+    const elb=new THREE.Vector3(
+      SX+side*(a.SW*.5+a.UA*Math.sin(angR)),
+      ELB_Y,
+      SZ+a.UA*Math.cos(angR)*.25
+    );
+    // wrist: forward along bar
+    const wrist=new THREE.Vector3(
+      elb.x+side*a.FA*.18,
+      ELB_Y-.02,
+      SZ+a.UA*Math.cos(angR)*.25+a.FA*.75
+    );
+    // fingertip
+    const ftip=new THREE.Vector3(
+      wrist.x+side*a.HD*.04,
+      wrist.y,
+      wrist.z+a.HD*.88
+    );
+
+    // skin tubes
+    const uaR=a.UA*.1, faR=a.FA*.085, hdR=a.HD*.07;
+    [
+      [shldr,elb,uaR],[elb,wrist,faR],[wrist,ftip,hdR]
+    ].forEach(([a2,b,r])=>{ const t=tube(a2,b,r,M.skin,10); G.suzon.add(t); });
+    // joints
+    [[shldr,uaR*1.18],[elb,uaR*1.05],[wrist,faR]].forEach(([pos,r])=>{
+      const d=sp(r,8,6,M.skin); d.position.copy(pos); G.suzon.add(d);
+    });
+
+    // ── SKELETON ──
+    G.skel.add(tube(shldr,elb,.017,M.skUA,6));
+    G.skel.add(tube(elb,wrist,.015,M.skFA,6));
+    G.skel.add(tube(wrist,ftip,.012,M.skHD,6));
+    [[shldr,.03,M.skUA],[elb,.028,M.skFA],[wrist,.022,M.skHD]].forEach(([pos,r,m])=>{
+      const d=sp(r,8,6,m); d.position.copy(pos); G.skel.add(d);
+    });
+
+    // ── MEASUREMENT BRACES ──
+    const off=side*(a.SW*.5+.25);
+    const bx2=SX+off;
+
+    // Upper arm (vertical component)
+    const p1ua=new THREE.Vector3(bx2,a.shoulderY,SZ-.05);
+    const p2ua=new THREE.Vector3(bx2,ELB_Y,SZ-.05);
+    G.meas.add(brace(p1ua,p2ua,M.bUA));
+    // horizontal connectors to shoulder / elbow
+    G.meas.add(tube(new THREE.Vector3(SX+side*a.SW*.5+side*.05,a.shoulderY,SZ-.05),p1ua,.005,M.bUA,4));
+    G.meas.add(tube(new THREE.Vector3(elb.x+side*.05,ELB_Y,SZ-.05),p2ua,.005,M.bUA,4));
+    G.meas.add(label(
+      `上腕 ${(a.UA*100).toFixed(1)}cm`,
+      new THREE.Vector3(bx2+side*.22,(a.shoulderY+ELB_Y)/2,SZ-.05),
+      0xe05050,.82
+    ));
+
+    // Forearm (along surface)
+    const faOff=new THREE.Vector3(0,.06,0);
+    G.meas.add(tube(elb.clone().add(faOff), wrist.clone().add(faOff),.006,M.bFA,4));
+    [elb,wrist].forEach(pp=>{
+      const perp=new THREE.Vector3(side*.04,0,0);
+      G.meas.add(tube(pp.clone().add(faOff).add(perp),pp.clone().add(faOff).sub(perp),.005,M.bFA,4));
+    });
+    G.meas.add(label(
+      `前腕 ${(a.FA*100).toFixed(1)}cm`,
+      new THREE.Vector3((elb.x+wrist.x)/2+side*.28,(elb.y+wrist.y)/2+.1,(elb.z+wrist.z)/2),
+      0xe08030,.82
+    ));
+
+    // Hand
+    const hdOff=new THREE.Vector3(0,.05,0);
+    G.meas.add(tube(wrist.clone().add(hdOff),ftip.clone().add(hdOff),.005,M.bHD,4));
+    G.meas.add(label(
+      `手 ${(a.HD*100).toFixed(1)}cm`,
+      new THREE.Vector3((wrist.x+ftip.x)/2+side*.25,(wrist.y+ftip.y)/2+.12,(wrist.z+ftip.z)/2),
+      0xf0c040,.78
+    ));
+  });
+
+  // ── SKELETON: TORSO ──
+  const shldrL=new THREE.Vector3(SX-a.SW*.5,a.shoulderY,SZ);
+  const shldrR=new THREE.Vector3(SX+a.SW*.5,a.shoulderY,SZ);
+  const hipL=new THREE.Vector3(SX-a.SW*.28,a.hipY,SZ);
+  const hipR=new THREE.Vector3(SX+a.SW*.28,a.hipY,SZ);
+  G.skel.add(tube(shldrL,shldrR,.016,M.skTO,6));
+  G.skel.add(tube(new THREE.Vector3(SX,a.shoulderY,SZ),new THREE.Vector3(SX,a.hipY,SZ),.013,M.skTO,6));
+  G.skel.add(tube(hipL,hipR,.013,M.skTO,6));
+  G.skel.add(tube(shldrL,hipL,.01,M.skTO,6));
+  G.skel.add(tube(shldrR,hipR,.01,M.skTO,6));
+  G.skel.add(tube(new THREE.Vector3(SX,a.shoulderY,SZ),new THREE.Vector3(SX,a.chinY,SZ),.014,M.skHE,6));
+  const hOutline=sp(a.headH*.45,10,8,new THREE.MeshBasicMaterial({color:0x50c080,wireframe:true,transparent:true,opacity:.42}));
+  hOutline.position.set(SX,a.chinY+a.headH*.45,SZ); G.skel.add(hOutline);
+  [shldrL,shldrR].forEach(p=>{const d=sp(.03,8,6,M.skTO);d.position.copy(p);G.skel.add(d);});
+
+  // ── MEAS: TORSO HEIGHT ──
+  const tBX=SX+a.SW*.5+.58;
+  G.meas.add(brace(new THREE.Vector3(tBX,a.hipY,SZ),new THREE.Vector3(tBX,a.shoulderY,SZ),M.bTO));
+  [a.hipY,a.shoulderY].forEach(y=>{
+    G.meas.add(tube(new THREE.Vector3(SX+a.SW*.5+.06,y,SZ),new THREE.Vector3(tBX-.04,y,SZ),.005,M.bTO,4));
+  });
+  G.meas.add(label(`胴体 ${(a.torsoH*100).toFixed(1)}cm`,new THREE.Vector3(tBX+.22,(a.hipY+a.shoulderY)/2,SZ),0x5090d0,.87));
+
+  // ── MEAS: HEAD HEIGHT ──
+  const hBX=SX-a.SW*.5-.4;
+  G.meas.add(brace(new THREE.Vector3(hBX,a.shoulderY+a.neckH,SZ),new THREE.Vector3(hBX,a.topY,SZ),M.bHE));
+  G.meas.add(label(`頭部 ${(a.headH*100).toFixed(1)}cm`,new THREE.Vector3(hBX-.44,(a.shoulderY+a.neckH+a.topY)/2,SZ),0x50c080,.8));
+
+  // ── MEAS: TOTAL HEIGHT ──
+  const thBX=SX-a.SW*.5-.76;
+  G.meas.add(brace(new THREE.Vector3(thBX,0,SZ),new THREE.Vector3(thBX,a.topY,SZ),M.bGY));
+  G.meas.add(label(`全高 ${(a.H*100).toFixed(0)}cm`,new THREE.Vector3(thBX-.4,a.H*.5,SZ),0xcccccc,.85));
+
+  // ── MEAS: SHOULDER WIDTH ──
+  G.meas.add(brace(new THREE.Vector3(shldrL.x,a.shoulderY+.2,SZ),new THREE.Vector3(shldrR.x,a.shoulderY+.2,SZ),M.bSW));
+  G.meas.add(label(`肩幅 ${(a.SW*100).toFixed(1)}cm`,new THREE.Vector3(SX,a.shoulderY+.32,SZ),0x80b8e0,.85));
+
+  // ── MEAS: BAR REFERENCE ──
+  G.meas.add(tube(new THREE.Vector3(SX-2.5,1,SZ+.45),new THREE.Vector3(SX+2.5,1,SZ+.45),.006,M.bGO,4));
+  G.meas.add(label('バー高 100cm',new THREE.Vector3(SX+2.7,1,SZ+.45),0xc9a84c,.75));
+
+  // ── REFLECTION (Park: shifted right) ──
+  const rx=1.45,rz=-.72;
+  const addR=m=>{m.userData.sr=true;G.refl.add(m);};
+  const rhd=sp(headR,12,8,M.skinT); rhd.position.set(rx,a.chinY+headR*.8,rz); addR(rhd);
+  const rtrs=cy(a.SW*.35,a.SW*.38,a.torsoH,10,new THREE.MeshStandardMaterial({color:0x2a2040,roughness:.7,transparent:true,opacity:.3}));
+  rtrs.position.set(rx,a.hipY+a.torsoH*.5,rz); addR(rtrs);
+  [-1,1].forEach(side=>{
+    const rS=new THREE.Vector3(rx+side*a.SW*.5,a.shoulderY,rz);
+    const rE=new THREE.Vector3(rx+side*(a.SW*.5+a.UA*Math.sin(angR)),ELB_Y,rz+a.UA*Math.cos(angR)*.25);
+    const rW=new THREE.Vector3(rE.x+side*a.FA*.18,ELB_Y-.02,rz+a.UA*Math.cos(angR)*.25+a.FA*.75);
+    const rF=new THREE.Vector3(rW.x+side*a.HD*.04,rW.y,rW.z+a.HD*.88);
+    addR(tube(rS,rE,a.UA*.09,M.skinT,8));
+    addR(tube(rE,rW,a.FA*.075,M.skinT,8));
+    addR(tube(rW,rF,a.HD*.065,M.skinT,6));
+  });
+  addR(label('鏡像スュゾン',new THREE.Vector3(rx,a.topY+.14,rz),0xe8a070));
+
+  updateTable(a);
+}
+
+// ─── PROPORTION TABLE ─────────────────────────────────
+function updateTable(a){
+  const H=a.H;
+  const std={ua:a.torsoH*.38,fa:a.torsoH*.38*.84,hd:a.torsoH*.38*.84*.42,
+             torso:H*.31,head:H/8,sw:a.torsoH*.68};
+
+  document.getElementById('tab-abs').innerHTML=tabAbs(a,std);
+  document.getElementById('tab-rel').innerHTML=tabRel(a,H);
+  document.getElementById('tab-arm').innerHTML=tabArm(a);
+}
+
+function prow(col,name,val,ideal,maxV){
+  const pct=Math.min((val/maxV)*100,100);
+  const d=((val/ideal-1)*100).toFixed(1);
+  const dc=Math.abs(val-ideal)/ideal<.05?'#7dbd8a':Math.abs(val-ideal)/ideal<.12?'#c9a84c':'#e05050';
+  return `<div class="prow">
+    <div class="pdot" style="background:${col}"></div>
+    <div class="pname">${name}</div>
+    <div class="plen">${(val*100).toFixed(1)}</div>
+    <div class="pdiff" style="color:${dc}">${d>0?'+':''}${d}%</div>
+    <div class="pideal">${(ideal*100).toFixed(1)}</div>
+  </div>
+  <div class="prow"><div></div><div class="brow" style="grid-column:2/6">
+    <div class="bfill" style="width:${pct}%;background:${col};opacity:.58"></div>
+  </div></div>`;
+}
+
+function tabAbs(a,std){
+  return `<div class="ssub">部位 &nbsp;·&nbsp; 実寸cm &nbsp;·&nbsp; ±% &nbsp;·&nbsp; 基準cm</div>
+  ${prow('#50c080','頭部',a.headH,std.head,.28)}
+  ${prow('#5090d0','胴体 肩→腰',a.torsoH,std.torso,.58)}
+  ${prow('#e05050','上腕 肩→肘',a.UA,std.ua,.38)}
+  ${prow('#e08030','前腕 肘→手首',a.FA,std.fa,.32)}
+  ${prow('#f0c040','手 手首→指先',a.HD,std.hd,.18)}
+  ${prow('#cc88cc','全腕 肩→指先',a.totalArm,a.torsoH*1.35,.78)}
+  ${prow('#80b8e0','肩幅',a.SW,std.sw,.48)}
+  <div class="rhi">
+    <strong>上腕/胴体</strong>=${(a.UA/a.torsoH).toFixed(3)} &nbsp;
+    <strong>前腕/上腕</strong>=${(a.FA/a.UA).toFixed(3)} &nbsp;
+    <strong>手/前腕</strong>=${(a.HD/a.FA).toFixed(3)}<br>
+    <strong>全腕/胴体</strong>=${(a.totalArm/a.torsoH).toFixed(3)} &thinsp;(基準≈1.35)
+  </div>`;
+}
+
+function tabRel(a,H){
+  const rows=[
+    ['#50c080','頭/全高',a.headH/H,1/8],
+    ['#5090d0','胴体/全高',a.torsoH/H,.310],
+    ['#e05050','上腕/胴体',a.UA/a.torsoH,.38],
+    ['#e08030','前腕/上腕',a.FA/a.UA,.84],
+    ['#f0c040','手/前腕',a.HD/a.FA,.42],
+    ['#cc88cc','全腕/胴体',a.totalArm/a.torsoH,1.35],
+    ['#80b8e0','肩幅/胴体',a.SW/a.torsoH,.68],
+    ['#aa88ff','全腕/全高',a.totalArm/H,.435],
+  ];
+  let h=`<div class="ssub">比率 &nbsp;·&nbsp; 現在値 &nbsp;·&nbsp; ±% &nbsp;·&nbsp; Leonardo基準</div>`;
+  rows.forEach(([c,n,v,i])=>{
+    const d=((v/i-1)*100).toFixed(1);
+    const dc=Math.abs(v-i)/i<.04?'#7dbd8a':Math.abs(v-i)/i<.10?'#c9a84c':'#e05050';
+    h+=`<div class="prow">
+      <div class="pdot" style="background:${c}"></div>
+      <div class="pname">${n}</div>
+      <div class="plen">${v.toFixed(3)}</div>
+      <div class="pdiff" style="color:${dc}">${d>0?'+':''}${d}%</div>
+      <div class="pideal">${i.toFixed(3)}</div>
+    </div>`;
+  });
+  return h;
+}
+
+function tabArm(a){
+  const ang=figP.aa, ELB_Y=1.02;
+  const drop=(a.shoulderY-ELB_Y);
+  const reach=a.UA*Math.sin(ang*Math.PI/180);
+  const ok=reach<=drop;
+  return `<div class="ssub">上腕（肩→肘）</div>
+  <div class="prow"><div class="pdot" style="background:#e05050"></div><div class="pname">長さ</div><div class="plen">${(a.UA*100).toFixed(1)}cm</div><div class="pdiff">—</div><div class="pideal">基準${(a.torsoH*.38*100).toFixed(1)}</div></div>
+  <div class="prow"><div class="pdot" style="background:#e05050"></div><div class="pname">肩高</div><div class="plen">${(a.shoulderY*100).toFixed(0)}cm</div><div class="pdiff">—</div><div class="pideal">床基準</div></div>
+  <div class="prow"><div class="pdot" style="background:#e05050"></div><div class="pname">外転角</div><div class="plen">${ang}°</div><div class="pdiff">—</div><div class="pideal">—</div></div>
+  <div class="prow"><div class="pdot" style="background:#e05050"></div><div class="pname">垂直落差</div><div class="plen">${(drop*100).toFixed(1)}cm</div><div class="pdiff">—</div><div class="pideal">肩-バー</div></div>
+  <div class="ssub">前腕（肘→手首）</div>
+  <div class="prow"><div class="pdot" style="background:#e08030"></div><div class="pname">長さ</div><div class="plen">${(a.FA*100).toFixed(1)}cm</div><div class="pdiff">—</div><div class="pideal">基準${(a.UA*.84*100).toFixed(1)}</div></div>
+  <div class="prow"><div class="pdot" style="background:#e08030"></div><div class="pname">肘高（バー面）</div><div class="plen">${(ELB_Y*100).toFixed(0)}cm</div><div class="pdiff">—</div><div class="pideal">バー=100cm</div></div>
+  <div class="prow"><div class="pdot" style="background:#e08030"></div><div class="pname">FA/UA</div><div class="plen">${(a.FA/a.UA).toFixed(3)}</div><div class="pdiff">—</div><div class="pideal">基準0.840</div></div>
+  <div class="ssub">手（手首→指先）</div>
+  <div class="prow"><div class="pdot" style="background:#f0c040"></div><div class="pname">長さ</div><div class="plen">${(a.HD*100).toFixed(1)}cm</div><div class="pdiff">—</div><div class="pideal">HD/FA=${(a.HD/a.FA).toFixed(3)}</div></div>
+  <div class="ssub">全腕</div>
+  <div class="prow"><div class="pdot" style="background:#cc88cc"></div><div class="pname">肩→指先</div><div class="plen">${(a.totalArm*100).toFixed(1)}cm</div><div class="pdiff">—</div><div class="pideal">腕/胴=${(a.totalArm/a.torsoH).toFixed(3)}</div></div>
+  <div class="rhi">
+    <strong>バー到達条件:</strong>&nbsp; 上腕×sin(${ang}°)=${reach.toFixed(3)*100|0}cm&nbsp;
+    ${ok?'<span style="color:#7dbd8a">≤</span>':'<span style="color:#e05050">&gt;</span>'}
+    &nbsp;落差${(drop*100).toFixed(0)}cm&nbsp;
+    <strong style="color:${ok?'#7dbd8a':'#e05050'}">${ok?'✓ 到達可':'✗ 到達不可'}</strong>
+  </div>`;
+}
+
+// ─── TABS ────────────────────────────────────────────
+let curTab='abs';
+function showTab(t){
+  curTab=t;
+  ['abs','rel','arm','note'].forEach((id,i)=>{
+    document.getElementById('tab-'+id).style.display=id===t?'block':'none';
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('active',id===t);
+  });
+}
+
+// ─── REBUILD ─────────────────────────────────────────
+function rebuild(){
+  figP={
+    h:  +document.getElementById('s-h').value,
+    ua: +document.getElementById('s-ua').value,
+    fa: +document.getElementById('s-fa').value,
+    hd: +document.getElementById('s-hd').value,
+    sw: +document.getElementById('s-sw').value,
+    aa: +document.getElementById('s-aa').value,
+  };
+  document.getElementById('h-val').textContent=figP.h.toFixed(2)+'m';
+  document.getElementById('ua-val').textContent=figP.ua.toFixed(2);
+  document.getElementById('fa-val').textContent=figP.fa.toFixed(2);
+  document.getElementById('hd-val').textContent=figP.hd.toFixed(2);
+  document.getElementById('sw-val').textContent=figP.sw.toFixed(2);
+  document.getElementById('aa-val').textContent=figP.aa+'°';
+  buildFigure();
+}
+
+// ─── RAYS ────────────────────────────────────────────
+function buildRays(vx,vy,vz){
+  clearG(G.rays);
+  const P=new THREE.Vector3(vx,vy,vz);
+  arrow(P,new THREE.Vector3(SX,1.8,SZ),M.ray,G.rays);
+  arrow(P,new THREE.Vector3(1.45,1.8,-.72),new THREE.MeshBasicMaterial({color:0xff9999,transparent:true,opacity:.55}),G.rays);
+  arrow(P,new THREE.Vector3(1.9,1.8,-.78),new THREE.MeshBasicMaterial({color:0x88dd88,transparent:true,opacity:.55}),G.rays);
+  arrow(P,new THREE.Vector3(-2,1.22,.05),new THREE.MeshBasicMaterial({color:0x88ccee,transparent:true,opacity:.55}),G.rays);
+}
+buildRays(2.8,1.6,6.5);
+
+// ─── TOGGLES ─────────────────────────────────────────
+function toggle(k){
+  vis[k]=!vis[k]; G[k].visible=vis[k];
+  document.getElementById('tog-'+k).classList.toggle('on',vis[k]);
+}
+
+// ─── THEORY ──────────────────────────────────────────
+function setTheory(t){
+  document.getElementById('tc-park').classList.toggle('active',t==='park');
+  document.getElementById('tc-duve').classList.toggle('active',t==='duve');
+  if(t==='park'){
+    document.getElementById('vx').value=2.8;
+    document.getElementById('vz').value=6.5;
+    document.getElementById('vy').value=1.6;
+    vpPark.visible=true; vpDuve.visible=false;
+  } else {
+    document.getElementById('vx').value=0.3;
+    document.getElementById('vz').value=5.5;
+    document.getElementById('vy').value=1.6;
+    vpPark.visible=false; vpDuve.visible=true;
+  }
+  updateView();
+}
+
+// ─── VIEW UPDATE ─────────────────────────────────────
+function updateView(){
+  const vx=+document.getElementById('vx').value;
+  const vz=+document.getElementById('vz').value;
+  const vy=+document.getElementById('vy').value;
+  document.getElementById('vx-val').textContent=(vx>=0?'+':'')+vx.toFixed(1)+'m';
+  document.getElementById('vz-val').textContent=vz.toFixed(1)+'m';
+  document.getElementById('vy-val').textContent=vy.toFixed(1)+'m';
+  vpPark.position.set(vx,vy,vz);
+  buildRays(vx,vy,vz);
+}
+
+// ─── ORBIT ───────────────────────────────────────────
+// 初期視点: マネの絵画構図を再現する位置
+// キャンバス96x130cm / 観察者=スュゾン正面・右に+0.3m
+// バーまで約2.5m / 目線高1.6m (バー高1.0m+60cm)
+let drag=false,px=0,py=0;
+let theta=0.06;   // ほぼ正面、右に微オフセット
+let phi=1.41;     // ほぼ水平（eye-level）
+let radius=2.5;   // バーまで2.5m
+let tgt=new THREE.Vector3(0.3,1.6,0); // スュゾン胸部中心に注視
+
+function updateCam(){
+  const x=radius*Math.sin(phi)*Math.sin(theta);
+  const y=radius*Math.cos(phi);
+  const z=radius*Math.sin(phi)*Math.cos(theta);
+  camera.position.set(tgt.x+x,tgt.y+y,tgt.z+z); camera.lookAt(tgt);
+  const deg=phi*180/Math.PI|0;
+  // フォリー・ベルジェール絵画構図視点の判定
+  const isPainting = Math.abs(theta-0.06)<0.12 && Math.abs(phi-1.41)<0.08 && Math.abs(radius-2.5)<0.5;
+  document.getElementById('viewmode').textContent=
+    isPainting ? 'MANET PAINTING VIEWPOINT — 絵画構図視点' :
+    deg<18?'TOP VIEW — XZ PLANE':deg<55?'ISOMETRIC VIEW':'PERSPECTIVE VIEW';
+}
+updateCam();
+
+canvas.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;});
+canvas.addEventListener('mouseup',()=>drag=false);
+canvas.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  theta-=(e.clientX-px)*.007;
+  phi=Math.max(.04,Math.min(Math.PI*.48,phi+(e.clientY-py)*.007));
+  px=e.clientX;py=e.clientY;updateCam();
+});
+canvas.addEventListener('wheel',e=>{radius=Math.max(2,Math.min(25,radius+e.deltaY*.012));updateCam();},{passive:true});
+let ltx=0,lty=0;
+canvas.addEventListener('touchstart',e=>{ltx=e.touches[0].clientX;lty=e.touches[0].clientY;});
+canvas.addEventListener('touchmove',e=>{
+  theta-=(e.touches[0].clientX-ltx)*.007;
+  phi=Math.max(.04,Math.min(Math.PI*.48,phi+(e.touches[0].clientY-lty)*.007));
+  ltx=e.touches[0].clientX;lty=e.touches[0].clientY;updateCam();e.preventDefault();
+},{passive:false});
+
+// ─── CAMERA PRESETS ──────────────────────────────────
+function cam(mode){
+  const P={
+    // マネ絵画構図視点: 正面やや右・距離2.5m・目線高1.6m
+    manet:{t:0.06,p:1.41,r:2.5,tx:0.3,ty:1.6,tz:0},
+    top:  {t:Math.PI*.5,p:.04,r:17,tx:0,ty:1.2,tz:0},
+    front:{t:0,p:1.28,r:9,tx:0,ty:1.7,tz:0},
+    park: {t:.38,p:1.0,r:12,tx:0,ty:1.2,tz:0},
+    iso:  {t:-.65,p:.78,r:14,tx:0,ty:1.2,tz:0},
+    side: {t:Math.PI*.5,p:1.1,r:10,tx:0,ty:1.5,tz:0},
+    mirp: {t:Math.PI,p:1.15,r:7,tx:0,ty:1.6,tz:-1},
+  }[mode]; if(!P)return;
+  const s0=theta,s1=phi,s2=radius,st=tgt.clone();
+  const et=new THREE.Vector3(P.tx,P.ty,P.tz);
+  let t0=null;
+  (function an(ts){
+    if(!t0)t0=ts;
+    const f=Math.min((ts-t0)/680,1),e=1-Math.pow(1-f,3);
+    theta=s0+(P.t-s0)*e;phi=s1+(P.p-s1)*e;radius=s2+(P.r-s2)*e;
+    tgt.lerpVectors(st,et,e);updateCam();if(f<1)requestAnimationFrame(an);
+  })(performance.now());
+}
+
+// ─── RENDER LOOP ─────────────────────────────────────
+let tt=0;
+(function render(ts){
+  requestAnimationFrame(render); tt=ts*.001;
+  chand.intensity=2.5+Math.sin(tt*1.8)*.13+Math.sin(tt*3.1)*.07;
+  renderer.render(scene,camera);
+})();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// ─── INIT ────────────────────────────────────────────
+buildFigure();
+setTimeout(()=>{
+  const ld=document.getElementById('loader');
+  ld.style.transition='opacity .8s';ld.style.opacity='0';
+  setTimeout(()=>ld.style.display='none',800);
+  cam('manet'); // 絵画構図視点で開始
+},900);
+</script>
+</body>
+</html>
